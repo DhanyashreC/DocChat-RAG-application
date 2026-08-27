@@ -62,6 +62,4 @@ Answers are instructed to use **only** retrieved chunks. If the index does not c
 
 Re-ingest after switching embedding backends (Gemini vs local). Mixing models against the same collection will produce poor retrieval.
 
-## Scope
 
-Portfolio demo: local Chroma files only, no auth, no deploy config, no extra databases.
