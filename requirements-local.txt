@@ -1,0 +1,5 @@
+# Optional fallback embeddings. Pulls PyTorch — slow on first install.
+# Only needed if Gemini embeddings are unavailable.
+-r requirements.txt
+langchain-huggingface>=0.1.0
+sentence-transformers>=3.0.0

@@ -1,0 +1,12 @@
+.env
+chroma_db/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.streamlit/
+*.egg-info/
+.DS_Store
