@@ -1,8 +1,9 @@
-"""Application settings loaded from environment variables."""
+"""Configuration for DocChat."""
 
 from __future__ import annotations
 
 import os
+import tempfile
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -11,7 +12,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 # Persistent ChromaDB directory (local files only — no hosted DB).
-CHROMA_DIR = Path(__file__).resolve().parent / "chroma_db"
+CHROMA_DIR = Path(tempfile.gettempdir()) / "docchat_chroma_db"
 COLLECTION_NAME = "docchat"
 
 CHUNK_SIZE = 1000

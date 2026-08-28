@@ -107,11 +107,11 @@ def chunk_file(path: Path, repo_root: Path) -> list[Document]:
 
 
 def reset_chroma_dir() -> None:
-    """Remove a previous collection so re-ingest does not duplicate chunks."""
     import shutil
 
     if CHROMA_DIR.exists():
-        shutil.rmtree(CHROMA_DIR)
+        shutil.rmtree(CHROMA_DIR, ignore_errors=True)
+
     CHROMA_DIR.mkdir(parents=True, exist_ok=True)
 
 
