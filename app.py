@@ -122,10 +122,10 @@ def _ask_question(question: str) -> None:
 
 def main() -> None:
     """Render the chat interface."""
-    st.set_page_config(page_title="DocChat", page_icon="📄", layout="centered")
+    st.set_page_config(page_title="RepoChat", page_icon="📄", layout="centered")
     _init_session()
 
-    st.title("DocChat")
+    st.title("RepoChat")
 
     st.write(
         "Ask natural-language questions about the indexed GitHub repository. "
