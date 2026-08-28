@@ -92,19 +92,12 @@ def main() -> None:
             "Embeddings can fall back to sentence-transformers, but answers still need Gemini."
         )
 
-    st.subheader("1. Index a repository")
-    repo_path = st.text_input(
-        "Local folder path",
-        placeholder=r"C:\Users\you\repos\my-project",
-        help="Path to a cloned repo on this machine. node_modules, .git, and venv are skipped.",
-    )
-    if st.button("Ingest repository", type="primary"):
-        _ingest_clicked(repo_path)
+    st.subheader("1. Repository Status")
 
-    if collection_exists():
-        st.caption("An index is ready. Ask a question below.")
-    else:
-        st.caption("No index yet — ingest a folder first.")
+if collection_exists():
+    st.success("Repository indexed successfully! Ask your questions below.")
+else:
+    st.error("Repository index not found.")
 
     st.subheader("2. Chat")
     for message in st.session_state.messages:
