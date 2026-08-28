@@ -1,6 +1,8 @@
-"""Streamlit chat UI for DocChat: ingest a local repo, then ask grounded questions."""
+"""Streamlit chat UI for DocChat."""
 
-from __future__ import annotations
+import shutil
+import subprocess
+import tempfile
 
 import streamlit as st
 
@@ -35,27 +37,70 @@ def _render_latency(result: QueryResult) -> None:
         f"total {result.total_ms:.0f} ms"
         f"  ·  gen: {result.generation_model}"
     )
+def clone_github_repo(repo_url: str) -> str:
+    """Clone a public GitHub repository into a temporary folder."""
+
+    temp_dir = tempfile.mkdtemp(prefix="docchat_")
+
+    try:
+        subprocess.run(
+            [
+                "git",
+                "clone",
+                "--depth",
+                "1",
+                repo_url,
+                temp_dir,
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+        return temp_dir
+
+    except subprocess.CalledProcessError as exc:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        error = exc.stderr.strip() or exc.stdout.strip()
+        raise RuntimeError(f"Could not clone repository: {error}")
 
 
-def _ingest_clicked(repo_path: str) -> None:
-    """Run ingest with a spinner and surface a short success or error message."""
-    if not repo_path.strip():
-        st.error("Enter the path to a cloned GitHub repository folder.")
+def _ingest_clicked(repo_input: str) -> None:
+    """Ingest a local folder or public GitHub repository."""
+
+    if not repo_input.strip():
+        st.error("Enter a local folder path or GitHub repository URL.")
         return
 
+    repo_input = repo_input.strip()
     status = st.empty()
+
     try:
-        with st.spinner("Indexing repository (chunk → embed → ChromaDB)..."):
+        with st.spinner("Indexing repository..."):
+
+            if repo_input.startswith(
+                ("https://github.com/", "http://github.com/")
+            ):
+                status.caption("Cloning GitHub repository...")
+                repo_path = clone_github_repo(repo_input)
+            else:
+                repo_path = repo_input
+
+            status.caption("Indexing repository (chunk → embed → ChromaDB)...")
+
             stats = ingest_repo(
-                repo_path.strip(),
+                repo_path,
                 on_progress=lambda msg: status.caption(msg),
             )
+
         status.empty()
         st.session_state.messages = []
+
         st.success(
-            f"Indexed {stats.files_read} files into {stats.chunks_stored} chunks "
-            f"using {stats.embedding_model}."
+            f"Indexed {stats.files_read} files into "
+            f"{stats.chunks_stored} chunks using {stats.embedding_model}."
         )
+
     except Exception as exc:
         status.empty()
         st.error(str(exc))
@@ -76,41 +121,63 @@ def _ask_question(question: str) -> None:
 
 
 def main() -> None:
-    """Render the ingest controls and chat interface."""
+    """Render the chat interface."""
     st.set_page_config(page_title="DocChat", page_icon="📄", layout="centered")
     _init_session()
 
     st.title("DocChat")
+
     st.write(
-        "Ask natural-language questions about a **local clone** of a GitHub repo. "
+        "Ask natural-language questions about the indexed GitHub repository. "
         "Answers are grounded in retrieved file chunks with citations."
     )
 
     if not get_gemini_api_key():
         st.warning(
-            "No `GEMINI_API_KEY` found. Copy `.env.example` to `.env` and add your key. "
-            "Embeddings can fall back to sentence-transformers, but answers still need Gemini."
+            "No `GEMINI_API_KEY` found. Add your key in Streamlit Secrets."
         )
 
-    st.subheader("1. Repository Status")
+    # Repository status
+   # Repository indexing
+    # Repository indexing
+    st.subheader("1. Index a Repository")
 
-if collection_exists():
-    st.success("Repository indexed successfully! Ask your questions below.")
-else:
-    st.error("Repository index not found.")
+    repo_input = st.text_input(
+        "Local folder path or GitHub repository URL",
+        placeholder=(
+            r"C:\Users\you\repos\my-project "
+            "or https://github.com/username/repository"
+        ),
+        help=(
+            "Use a local folder when running on your computer, "
+            "or a public GitHub repository URL when deployed."
+        ),
+    )
 
+    if st.button("Ingest Repository", type="primary"):
+        _ingest_clicked(repo_input)
+
+    if collection_exists():
+        st.success("Repository index is ready! Ask questions below.")
+    else:
+        st.info("Enter a repository path or GitHub URL to begin.")
+
+    # Chat section
     st.subheader("2. Chat")
+
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
+
             if message["role"] == "assistant" and message.get("result"):
                 _render_sources(message["result"])
                 _render_latency(message["result"])
 
-    question = st.chat_input("Ask about the codebase…")
+    question = st.chat_input("Ask about the codebase...")
+
     if question:
         if not collection_exists():
-            st.error("Ingest a repository before chatting.")
+            st.error("Please ingest a repository first.")
         else:
             _ask_question(question)
             st.rerun()
